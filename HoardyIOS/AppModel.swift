@@ -32,6 +32,10 @@ final class AppModel: ObservableObject {
     /// 一次性提示（剪贴板无链接、抓取元信息失败等），由 LibraryView 消费后清空。
     @Published var pendingBanner: String?
 
+    /// `store` 是独立 ObservableObject，视图读的是 `model.store`；
+    /// 这里把它的变更转发到 AppModel，保证收藏/合集/创作项目变化时界面刷新。
+    private var storeObservation: AnyCancellable?
+
     init() {
         let settings = SettingsStore()
         let store = LibraryStore(settings: settings, baseDirectory: LaunchFlags.baseDirectory)
@@ -51,6 +55,9 @@ final class AppModel: ObservableObject {
         }
         if LaunchFlags.seedData {
             seedIfNeeded()
+        }
+        storeObservation = store.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
         }
     }
 

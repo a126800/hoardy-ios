@@ -37,6 +37,7 @@ struct PostRow: View {
                 Text(post.title.isEmpty ? post.url : post.title)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(2)
+                    .accessibilityIdentifier("postTitle")
                 Text(subtitle)
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -63,7 +64,6 @@ struct PostRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityIdentifier("postRow")
-        .accessibilityElement(children: .combine)
     }
 
     private var subtitle: String {
@@ -320,10 +320,8 @@ struct LibraryView: View {
             HStack(spacing: 12) {
                 if settings.privateSpaceEnabled {
                     Button {
+                        // 只切换视图；解锁动作交给锁定页上的按钮，避免"点一下就直接开门"。
                         showPrivate.toggle()
-                        if showPrivate && !privacy.isUnlocked {
-                            Task { await privacy.unlock() }
-                        }
                     } label: {
                         Image(systemName: showPrivate ? "lock.open" : "lock")
                     }
