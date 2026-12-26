@@ -57,8 +57,7 @@ struct PostDetailView: View {
             }
             Section {
                 actionRow(for: post)
-            }
-            Section(header: Text(L("post.notes"))) {
+            }            Section(header: Text(L("post.notes"))) {
                 TextEditor(text: $notes)
                     .frame(minHeight: 110)
                     .accessibilityIdentifier("notesEditor")
@@ -101,6 +100,7 @@ struct PostDetailView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .navigationTitle(post.title.isEmpty ? URLTools.displayHost(post.url) : post.title)
         .onAppear {
             if !notesLoaded {
                 notes = post.notes
@@ -184,11 +184,14 @@ struct PostDetailView: View {
     private func actionRow(for post: Post) -> some View {
         HStack(spacing: 4) {
             actionButton("safari", L("post.actions.open")) { showSafari = true }
+                .accessibilityIdentifier("openActionButton")
             actionButton("square.and.arrow.up", L("post.actions.share")) { showShare = true }
+                .accessibilityIdentifier("shareActionButton")
             actionButton("doc.on.doc", L("post.actions.copy")) {
                 UIPasteboard.general.string = post.url
                 activeAlert = .banner(L("post.copied"))
             }
+            .accessibilityIdentifier("copyActionButton")
             actionButton(post.isStarred ? "star.fill" : "star", post.isStarred ? L("post.actions.unstar") : L("post.actions.star")) {
                 model.store.toggleStar(id: post.id)
             }
