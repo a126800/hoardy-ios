@@ -129,7 +129,7 @@ struct LibraryView: View {
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: L("library.search"))
             .toolbar { toolbarContent }
             .sheet(isPresented: $showAdd) {
-                AddLinkView()
+                AddLinkView(onFinish: { showAdd = false })
                     .environmentObject(model)
                     .environmentObject(settings)
             }

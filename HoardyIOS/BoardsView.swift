@@ -57,7 +57,7 @@ struct BoardsView: View {
                 }
             }
             .sheet(item: $editorBoard) { target in
-                BoardEditorSheet(target: target)
+                BoardEditorSheet(target: target, onFinish: { editorBoard = nil })
                     .environmentObject(model)
             }
             .alert(item: $deletingBoard) { board in
@@ -94,9 +94,9 @@ enum BoardEditorTarget: Identifiable {
 
 struct BoardEditorSheet: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.presentationMode) var presentationMode
 
     let target: BoardEditorTarget
+    var onFinish: () -> Void = {}
     @State private var name = ""
 
     var body: some View {
@@ -111,7 +111,7 @@ struct BoardEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { presentationMode.wrappedValue.dismiss() }
+                    Button(L("common.cancel")) { onFinish() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("common.save")) {
@@ -122,7 +122,7 @@ struct BoardEditorSheet: View {
                         } else if model.store.createBoard(name: trimmed) == nil {
                             return
                         }
-                        presentationMode.wrappedValue.dismiss()
+                        onFinish()
                     }
                     .accessibilityIdentifier("saveBoardButton")
                 }

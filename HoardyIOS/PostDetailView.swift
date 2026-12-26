@@ -120,7 +120,7 @@ struct PostDetailView: View {
             ActivityView(items: shareItems(for: post))
         }
         .sheet(isPresented: $showStudioPicker) {
-            StudioPickerSheet(postID: post.id)
+            StudioPickerSheet(postID: post.id, onFinish: { showStudioPicker = false })
                 .environmentObject(model)
         }
         .alert(item: $activeAlert) { alert in
@@ -255,9 +255,9 @@ struct PostDetailView: View {
 
 struct StudioPickerSheet: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.presentationMode) var presentationMode
 
     let postID: UUID
+    var onFinish: () -> Void = {}
     @State private var newProjectName = ""
 
     var body: some View {
@@ -269,7 +269,7 @@ struct StudioPickerSheet: View {
                         Button(L("common.create")) {
                             if let project = model.store.createProject(name: newProjectName) {
                                 model.store.addReference(postID: postID, to: project.id)
-                                presentationMode.wrappedValue.dismiss()
+                                onFinish()
                             }
                         }
                         .disabled(newProjectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -279,7 +279,7 @@ struct StudioPickerSheet: View {
                     ForEach(model.store.projects) { project in
                         Button {
                             model.store.addReference(postID: postID, to: project.id)
-                            presentationMode.wrappedValue.dismiss()
+                            onFinish()
                         } label: {
                             HStack {
                                 Text(project.name)
@@ -296,7 +296,7 @@ struct StudioPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { presentationMode.wrappedValue.dismiss() }
+                    Button(L("common.cancel")) { onFinish() }
                 }
             }
         }

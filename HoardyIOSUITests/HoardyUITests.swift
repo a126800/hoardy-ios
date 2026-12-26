@@ -84,11 +84,17 @@ final class HoardyUITests: XCTestCase {
         let seeded = app.staticTexts["街头摄影的三种构图"]
         XCTAssertTrue(seeded.waitForExistence(timeout: 60))
 
-        // 设置：打开隐私空间
+        // 设置：打开隐私空间（先归零再打开，避免受上一次运行残留影响）
         app.tabBars.buttons.element(boundBy: 3).tap()
         let privateToggle = app.switches["privateSpaceToggle"]
         XCTAssertTrue(privateToggle.waitForExistence(timeout: 20))
-        scrollToAndTap(privateToggle, in: app)
+        if !privateToggle.isHittable { app.swipeUp() }
+        if (privateToggle.value as? String) == "1" {
+            privateToggle.tap()
+            XCTAssertEqual(privateToggle.value as? String, "0")
+        }
+        privateToggle.tap()
+        XCTAssertEqual(privateToggle.value as? String, "1", "private space toggle did not turn on")
 
         // 冷启动后设置仍在（UserDefaults 持久化）
         app.terminate()
@@ -99,7 +105,7 @@ final class HoardyUITests: XCTestCase {
 
         let toggleAfterRelaunch = relaunched.switches["privateSpaceToggle"]
         XCTAssertTrue(toggleAfterRelaunch.waitForExistence(timeout: 20))
-        XCTAssertEqual(toggleAfterRelaunch.value as? String, "1")
+        XCTAssertEqual(toggleAfterRelaunch.value as? String, "1", "private space setting did not persist")
 
         // 回到收藏页，锁定状态下点开隐私空间应出现解锁按钮
         relaunched.tabBars.buttons.element(boundBy: 0).tap()

@@ -4,7 +4,9 @@ import UIKit
 struct AddLinkView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var settings: SettingsStore
-    @Environment(\.presentationMode) var presentationMode
+
+    /// 由呈现方关闭 sheet：比 presentationMode 在「sheet 内再套 NavigationView」时更可靠。
+    var onFinish: () -> Void = {}
 
     @State private var urlText = ""
     @State private var tagsText = ""
@@ -65,7 +67,7 @@ struct AddLinkView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { presentationMode.wrappedValue.dismiss() }
+                    Button(L("common.cancel")) { onFinish() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("add.save")) { performSave(force: false) }
@@ -136,7 +138,7 @@ struct AddLinkView: View {
                     // 保存成功但元信息没抓到：回到列表后用横幅说明，不阻断保存。
                     model.pendingBanner = L("add.fetch.failed")
                 }
-                presentationMode.wrappedValue.dismiss()
+                onFinish()
             }
         }
     }

@@ -57,7 +57,7 @@ struct StudioView: View {
                 }
             }
             .sheet(item: $editorTarget) { target in
-                StudioEditorSheet(target: target)
+                StudioEditorSheet(target: target, onFinish: { editorTarget = nil })
                     .environmentObject(model)
             }
             .alert(item: $deletingProject) { project in
@@ -94,9 +94,9 @@ enum StudioEditorTarget: Identifiable {
 
 struct StudioEditorSheet: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.presentationMode) var presentationMode
 
     let target: StudioEditorTarget
+    var onFinish: () -> Void = {}
     @State private var name = ""
 
     var body: some View {
@@ -114,7 +114,7 @@ struct StudioEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { presentationMode.wrappedValue.dismiss() }
+                    Button(L("common.cancel")) { onFinish() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("common.save")) {
@@ -125,7 +125,7 @@ struct StudioEditorSheet: View {
                         } else if model.store.createProject(name: trimmed) == nil {
                             return
                         }
-                        presentationMode.wrappedValue.dismiss()
+                        onFinish()
                     }
                     .accessibilityIdentifier("saveProjectButton")
                 }
@@ -140,7 +140,6 @@ struct StudioEditorSheet: View {
 
 struct StudioProjectView: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.presentationMode) var presentationMode
 
     let projectID: UUID
 
@@ -243,7 +242,8 @@ struct StudioProjectView: View {
         }
         .listStyle(.insetGrouped)
         .sheet(isPresented: $showReferencePicker) {
-            ReferencePickerSheet(projectID: project.id).environmentObject(model)
+            ReferencePickerSheet(projectID: project.id, onFinish: { showReferencePicker = false })
+                .environmentObject(model)
         }
         .sheet(isPresented: $showPhotoPicker) {
             PhotoPicker(onPicked: { data, ext, width, height in
@@ -337,9 +337,9 @@ struct StudioProjectView: View {
 
 struct ReferencePickerSheet: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.presentationMode) var presentationMode
 
     let projectID: UUID
+    var onFinish: () -> Void = {}
     @State private var searchText = ""
 
     private var candidates: [Post] {
@@ -353,7 +353,7 @@ struct ReferencePickerSheet: View {
             List(candidates) { post in
                 Button {
                     model.store.addReference(postID: post.id, to: projectID)
-                    presentationMode.wrappedValue.dismiss()
+                    onFinish()
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(post.title.isEmpty ? post.url : post.title)
@@ -371,7 +371,7 @@ struct ReferencePickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { presentationMode.wrappedValue.dismiss() }
+                    Button(L("common.cancel")) { onFinish() }
                 }
             }
         }
