@@ -377,14 +377,28 @@ enum URLTools {
     static func extractURL(from raw: String) -> URL? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        if let direct = normalize(trimmed) { return direct }
-        if let range = trimmed.range(of: "https?://[^\\s<>\"'）】）\\]，,。；;！!]+", options: .regularExpression),
+
+        // 1) 文本里带 scheme 的链接：先按「到空白/中文标点为止」截断，
+        //    避免把结尾的「。」「）」一起吃进去（URL(string:) 会把它百分号编码）。
+        let schemePattern = "https?://[^\\s<>\"'（）【】\\]，,。；;！!、]+"
+        if let range = trimmed.range(of: schemePattern, options: .regularExpression),
            let url = normalize(String(trimmed[range])) {
             return url
         }
-        if let range = trimmed.range(of: "(?<![@\\w.])(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(?:/[^\\s<>\"'）】\\]，,。；;！!]*)?", options: .regularExpression),
+
+        // 2) 裸域名：aa.bb/cc，要求 TLD 至少两位字母，且前面不是邮箱/单词内部。
+        let barePattern = "(?<![@\\w.])(?:[a-zA-Z0-9][a-zA-Z0-9-]*\\.)+[a-zA-Z]{2,}(?:/[^\\s<>\"'（）【】\\]，,。；;！!、]*)?"
+        if let range = trimmed.range(of: barePattern, options: .regularExpression),
            let url = normalize(String(trimmed[range])) {
             return url
+        }
+
+        // 3) 整串就是一个干净 URL（没有空白、没有汉字）时才直接采用；
+        //    否则「https://」+ 整句中文会被 IDNA 编码成伪域名。
+        let hasWhitespace = trimmed.contains { $0.isWhitespace }
+        let hasHan = trimmed.range(of: "\\p{Han}", options: .regularExpression) != nil
+        if !hasWhitespace, !hasHan, let direct = normalize(trimmed) {
+            return direct
         }
         return nil
     }
