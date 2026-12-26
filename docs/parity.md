@@ -15,14 +15,14 @@
 | L03 | 重复链接去重，可开关 | 文案「允许重复收藏同一个链接」「这个链接已经收藏过了」 | `URLTools.canonicalize`（去 www/跟踪参数/尾斜杠）+ `SettingsStore.allowDuplicates` | `testDuplicateIsRejectedUnlessAllowed`、`testCanonicalizeStripsTrackingAndWww` | 已实现并验证 |
 | L04 | 抓取标题/摘要/作者/站点/封面 | 原版收藏条目含 `authorName`/`authorAvatarURL`/`previewText`/`coverID` 等字段 | `HTMLMetadataParser`（og/twitter/canonical/`<title>`、HTML 实体解码、相对 URL 解析） | `MetadataParserTests` 7 项 | 已实现并验证 |
 | L05 | 封面图片本地保存（可关） | 文案「下载视频文件（关闭后只存封面…）」；`LibraryStore` 媒体目录 | `storeCoverImage` + `Media/` 目录 + 设置开关 | `testCoverImageStorage` | 已实现并验证 |
-| L06 | 详情：预览、笔记、标签、合集、打开原文、分享、删除 | `PostDetailView.swift`（调试串）、文案「从收藏挑选参考帖」「分享」「删除」 | `PostDetailView` + `SFSafariViewController` + `UIActivityViewController` | XCUITest 打开详情断言 `notesEditor`/`deletePostButton` | 已实现并验证 |
+| L06 | 详情：预览、笔记、标签、合集、打开原文、分享、删除 | `PostDetailView.swift`（调试串）、文案「从收藏挑选参考帖」「分享」「删除」 | `PostDetailView` + `SFSafariViewController` + `UIActivityViewController` | XCUITest 进入详情断言 `copyActionButton` 并触发复制确认弹窗；笔记/删除由 `testNotesPersistAcrossReload`、`testDeleteAndUndo` 覆盖 | 已实现并验证 |
 | L07 | 笔记持久化 | 同上 | `mutatePost` 写回 `library.json` | `testNotesPersistAcrossReload` | 已实现并验证 |
 | L08 | 标签增删与按标签筛选 | 文案「%lld 条已添加标签 #%@」 | `addTag/removeTag/renameTag` + 筛选 chips | `testTagRenameCascades`、`testQueryFiltersSearchAndSort`（含标签/作者筛选） | 已实现并验证 |
 | L09 | 合集（创建/重命名/删除/归属） | 文案「创建合集」「%lld 条已加入合集「%@」」 | `BoardsView` + `BoardDetailView` | `testBoardDeleteDetachesPosts` | 已实现并验证 |
 | L10 | 搜索 | 原文「搜索」入口 | `LibraryQuery.matches`（标题/摘要/笔记/作者/站点/URL/标签） | `testQueryFiltersSearchAndSort` | 已实现并验证 |
 | L11 | 排序 | 文案「排序」 | `SortMode{newest,oldest,title}` | `testQueryFiltersSearchAndSort` | 已实现并验证 |
 | L12 | 归档 / 星标 | 文案「取消归档（⌘E）」「取消星标」 | 列表左滑 + 详情按钮 + 筛选 | `testQueryFiltersSearchAndSort`（归档筛选）、`testQueryFiltersSearchAndSort`（星标筛选） | 已实现并验证 |
-| L13 | 隐私空间（生物识别解锁，导出/搜索隐藏） | `PrivateLockView`、`PrivateSpaceModule`、`isPrivate`、文案「已导入 %lld 条（已跳过 %lld 条隐私收藏）」 | `PrivacyLock`（LocalAuthentication，设备密码兜底）+ 查询过滤 + 导出剔除 | `testPrivatePostsAreHiddenFromDefaultQuery`、`testPrivatePostsAreSkippedOnImport`、`PrivacyLockTests`、XCUITest `testPrivateSpaceRequiresUnlockAndSettingsPersist` | 已实现并验证 |
+| L13 | 隐私空间（生物识别解锁，导出/搜索隐藏） | `PrivateLockView`、`PrivateSpaceModule`、`isPrivate`、文案「已导入 %lld 条（已跳过 %lld 条隐私收藏）」 | `PrivacyLock`（LocalAuthentication，设备密码兜底）+ 查询过滤 + 导出剔除 | `testPrivatePostsAreHiddenFromDefaultQuery`、`testPrivatePostsAreSkippedOnImport`、`PrivacyLockTests`、XCUITest `testPrivateSpaceUnlockAndSettingsPersist` | 已实现并验证 |
 | L14 | 删除后可撤销 | 文案「删除（⌘⌫），几秒内可以撤销」 | `LibraryStore.undoBuffer` + 底部撤销条 | `testDeleteAndUndo` | 已实现并验证 |
 | L15 | 空态 / 加载态 / 错误态 | 原版空列表与"剪贴板里没有链接"等提示 | `EmptyStateView`（无收藏/无匹配两种文案）、抓取中的 `ProgressView`、抓取失败仍保存并在返回列表后用横幅提示 | XCUITest 首启断言种子列表可见；抓取失败横幅与剪贴板为空提示为同一 `pendingBanner` 通路 | 等价重做 |
 | L16 | 深色模式 | 原版跟随系统外观（`NSAccentColorName`、Appearance 设置） | `.preferredColorScheme` + 设置项 | 设置「外观」三选一，随系统 | 等价重做 |
@@ -91,3 +91,10 @@
 - 未在真机安装 IPA（只有模拟器行为验证 + 产物结构校验）；TrollStore 安装本身未实测。
 - 原版与 iPhone 版的实际同步文件格式未取得样本，因此 E07/E08 无法等价实现。
 - Codex/生图/Chrome/Telegram 流程未在本机复现，只按文档与字符串证据标注为受限。
+
+## CI 验收记录
+
+- 工作流：`.github/workflows/build-ipa.yml`（`macos-latest` + Xcode 最新可用版本 + iPhone 模拟器）。
+- 已通过的 CI 运行：[`51920599310`](https://github.com/a126800/hoardy-ios/actions/runs/51920599310)（`main`）与 [`51920636182`](https://github.com/a126800/hoardy-ios/actions/runs/51920636182)（`v1.0.0` 发布）。
+- 单元/集成测试 23 项、XCUITest 3 条均在模拟器上真实执行通过；`Build unsigned device app`、`Package Payload/ IPA`、`Verify IPA structure and Mach-O` 全部通过。
+- Release 资产 `hoardy-1.0.0-unsigned.ipa`：612,914 字节，SHA-256 `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7`，用 `tools/verify_ipa.py` 复验通过（arm64、iOS 15.0、无签名、无 provisioning）。

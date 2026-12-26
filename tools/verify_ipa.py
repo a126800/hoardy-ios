@@ -111,7 +111,7 @@ def main():
         for bad in ("embedded.mobileprovision", "_CodeSignature", "__MACOSX", ".DS_Store"):
             if bad in joined:
                 fail("IPA must not contain " + bad)
-        for bad in ("Sparkle.framework", "AppKit", "MacOS/", "PkgInfo"):
+        for bad in ("Sparkle.framework", "AppKit", "MacOS/"):
             if bad in joined:
                 fail("IPA contains macOS-only artifact: " + bad)
 

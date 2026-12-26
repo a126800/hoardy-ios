@@ -64,6 +64,24 @@
 
 IPA 内不含 `embedded.mobileprovision` 与 `_CodeSignature`，这是有意为之：TrollStore 自行签名。
 
+### 产物校验（v1.0.0 实测）
+
+| 项 | 值 |
+| --- | --- |
+| 下载 | <https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/hoardy-1.0.0-unsigned.ipa> |
+| 大小 | 612,914 字节 |
+| SHA-256 | `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7` |
+| Bundle ID / 版本 | `io.github.a126800.hoardy` / 1.0.0 (1) |
+| 架构 / 平台 | arm64 / `LC_BUILD_VERSION platform=2`（iOS），MinimumOSVersion 15.0 |
+| 签名状态 | 无 `_CodeSignature`、无 provisioning（TrollStore 重签） |
+
+仓库内的校验脚本可复现上述结论：
+
+```bash
+curl -L -o hoardy.ipa https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/hoardy-1.0.0-unsigned.ipa
+python3 tools/verify_ipa.py hoardy.ipa
+```
+
 ## 本地构建
 
 需要 macOS + Xcode 15 或更新（CI 用 `macos-latest` 上最新可用 Xcode）。
