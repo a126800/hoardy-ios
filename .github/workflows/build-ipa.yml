@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   SCHEME: HoardyIOS
   PROJECT: HoardyIOS.xcodeproj

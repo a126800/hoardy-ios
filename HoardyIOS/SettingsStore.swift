@@ -18,7 +18,10 @@ final class SettingsStore: ObservableObject {
     private let defaults: UserDefaults
 
     @Published var appearance: AppearanceMode {
-        didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
+        didSet {
+            defaults.set(appearance.rawValue, forKey: Key.appearance)
+            flush()
+        }
     }
 
     @Published var language: AppLanguage {
@@ -30,23 +33,36 @@ final class SettingsStore: ObservableObject {
                 defaults.removeObject(forKey: Key.appleLanguages)
             }
             L10n.preferred = language
+            flush()
         }
     }
 
     @Published var allowDuplicates: Bool {
-        didSet { defaults.set(allowDuplicates, forKey: Key.allowDuplicates) }
+        didSet {
+            defaults.set(allowDuplicates, forKey: Key.allowDuplicates)
+            flush()
+        }
     }
 
     @Published var downloadMedia: Bool {
-        didSet { defaults.set(downloadMedia, forKey: Key.downloadMedia) }
+        didSet {
+            defaults.set(downloadMedia, forKey: Key.downloadMedia)
+            flush()
+        }
     }
 
     @Published var sortMode: SortMode {
-        didSet { defaults.set(sortMode.rawValue, forKey: Key.sortMode) }
+        didSet {
+            defaults.set(sortMode.rawValue, forKey: Key.sortMode)
+            flush()
+        }
     }
 
     @Published var privateSpaceEnabled: Bool {
-        didSet { defaults.set(privateSpaceEnabled, forKey: Key.privateSpace) }
+        didSet {
+            defaults.set(privateSpaceEnabled, forKey: Key.privateSpace)
+            flush()
+        }
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -68,5 +84,11 @@ final class SettingsStore: ObservableObject {
         let suite = UserDefaults(suiteName: name) ?? .standard
         suite.removePersistentDomain(forName: name)
         return SettingsStore(defaults: suite)
+    }
+
+    /// UserDefaults 的写盘是异步合并的；设置项很少，直接同步落盘，
+    /// 保证被杀进程/冷启动之间不会丢设置。
+    private func flush() {
+        defaults.synchronize()
     }
 }

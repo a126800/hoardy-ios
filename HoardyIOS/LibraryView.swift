@@ -336,26 +336,29 @@ struct LibraryView: View {
             }
         }
         ToolbarItem(placement: .navigationBarTrailing) {
-            Menu {
+            HStack(spacing: 14) {
+                Menu {
+                    Button {
+                        saveFromClipboard()
+                    } label: {
+                        Label(L("library.clipboard.save"), systemImage: "doc.on.clipboard")
+                    }
+                    Button {
+                        showImportPicker = true
+                    } label: {
+                        Label(L("settings.data.import"), systemImage: "square.and.arrow.down")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityIdentifier("moreMenu")
                 Button {
                     showAdd = true
                 } label: {
-                    Label(L("library.add"), systemImage: "link.badge.plus")
+                    Image(systemName: "plus")
                 }
-                Button {
-                    saveFromClipboard()
-                } label: {
-                    Label(L("library.clipboard.save"), systemImage: "doc.on.clipboard")
-                }
-                Button {
-                    showImportPicker = true
-                } label: {
-                    Label(L("settings.data.import"), systemImage: "square.and.arrow.down")
-                }
-            } label: {
-                Image(systemName: "plus")
+                .accessibilityIdentifier("addButton")
             }
-            .accessibilityIdentifier("addButton")
         }
     }
 

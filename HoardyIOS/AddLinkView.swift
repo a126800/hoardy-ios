@@ -75,7 +75,6 @@ struct AddLinkView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("add.save")) { performSave(force: false) }
-                        .disabled(isSaving || urlText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("saveLinkButton")
                 }
             }

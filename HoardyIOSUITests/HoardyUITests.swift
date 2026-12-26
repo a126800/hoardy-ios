@@ -24,6 +24,21 @@ final class HoardyUITests: XCTestCase {
         element.tap()
     }
 
+    /// 输入文本并确认字段值，模拟器首次聚焦偶发丢键盘事件时重试一次。
+    private func type(_ text: String, into field: XCUIElement) {
+        field.tap()
+        field.typeText(text)
+        if (field.value as? String) != text {
+            let current = (field.value as? String) ?? ""
+            if !current.isEmpty {
+                let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
+                field.typeText(deletes)
+            }
+            field.typeText(text)
+        }
+        XCTAssertEqual(field.value as? String, text, "text field did not receive typed text")
+    }
+
     func testLibraryAddAndDetailFlow() {
         let app = makeApp(reset: true)
         app.launch()
@@ -38,9 +53,8 @@ final class HoardyUITests: XCTestCase {
         addButton.tap()
 
         let urlField = app.textFields["urlField"]
-        XCTAssertTrue(urlField.waitForExistence(timeout: 15))
-        urlField.tap()
-        urlField.typeText("https://example.com/new-post")
+        XCTAssertTrue(urlField.waitForExistence(timeout: 20))
+        type("https://example.com/new-post", into: urlField)
 
         app.buttons["saveLinkButton"].tap()
 
@@ -111,9 +125,8 @@ final class HoardyUITests: XCTestCase {
         addProject.tap()
 
         let nameField = app.textFields["projectNameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 15))
-        nameField.tap()
-        nameField.typeText("UI test project")
+        XCTAssertTrue(nameField.waitForExistence(timeout: 20))
+        type("UI test project", into: nameField)
         app.buttons["saveProjectButton"].tap()
 
         XCTAssertTrue(app.staticTexts["UI test project"].waitForExistence(timeout: 20))

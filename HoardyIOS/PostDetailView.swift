@@ -241,7 +241,6 @@ struct PostDetailView: View {
                     model.store.addTag(newTag, to: post.id)
                     newTag = ""
                 }
-                .disabled(newTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
     }

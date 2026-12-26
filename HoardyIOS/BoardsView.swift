@@ -115,14 +115,15 @@ struct BoardEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("common.save")) {
+                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
                         if let board = target.existingBoard {
-                            model.store.renameBoard(id: board.id, to: name)
-                        } else {
-                            model.store.createBoard(name: name)
+                            model.store.renameBoard(id: board.id, to: trimmed)
+                        } else if model.store.createBoard(name: trimmed) == nil {
+                            return
                         }
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("saveBoardButton")
                 }
             }

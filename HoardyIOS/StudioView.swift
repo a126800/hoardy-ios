@@ -118,14 +118,15 @@ struct StudioEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("common.save")) {
+                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
                         if let project = target.existingProject {
-                            model.store.renameProject(id: project.id, to: name)
-                        } else {
-                            model.store.createProject(name: name)
+                            model.store.renameProject(id: project.id, to: trimmed)
+                        } else if model.store.createProject(name: trimmed) == nil {
+                            return
                         }
                         presentationMode.wrappedValue.dismiss()
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("saveProjectButton")
                 }
             }

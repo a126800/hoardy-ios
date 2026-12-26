@@ -504,15 +504,19 @@ final class LibraryStore: ObservableObject {
         var incomingBoards: [Board] = []
         var incomingProjects: [StudioProject] = []
 
-        if let envelope = try? decoder.decode(LibraryExport.self, from: raw) {
+        // 顺序很重要：LibraryExport 的解码是容错的（缺字段走默认值），
+        // 所以先用结构更严格的 PostExport / Post 判定，最后才当成整库备份。
+        if let single = try? decoder.decode(PostExport.self, from: raw), !single.post.url.isEmpty {
+            incomingPosts = [single.post]
+        } else if let envelope = try? decoder.decode(LibraryExport.self, from: raw),
+                  !(envelope.posts.isEmpty && envelope.boards.isEmpty && envelope.studio.isEmpty) {
             incomingPosts = envelope.posts
             incomingBoards = envelope.boards
             incomingProjects = envelope.studio
-        } else if let single = try? decoder.decode(PostExport.self, from: raw) {
-            incomingPosts = [single.post]
-        } else if let post = try? decoder.decode(Post.self, from: raw) {
+        } else if let post = try? decoder.decode(Post.self, from: raw), !post.url.isEmpty {
             incomingPosts = [post]
-        } else if let data = try? decodeLibrary(from: raw) {
+        } else if let data = try? decodeLibrary(from: raw),
+                  !(data.posts.isEmpty && data.boards.isEmpty && data.studio.isEmpty) {
             incomingPosts = data.posts
             incomingBoards = data.boards
             incomingProjects = data.studio
