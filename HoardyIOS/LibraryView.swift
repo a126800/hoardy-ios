@@ -144,12 +144,8 @@ struct LibraryView: View {
             .alert(isPresented: Binding(get: { banner != nil }, set: { if !$0 { banner = nil } })) {
                 Alert(title: Text(banner ?? ""), dismissButton: .default(Text(L("common.ok"))))
             }
-            .onAppear {
-                if let pending = model.pendingClipboardMessage {
-                    banner = pending
-                    model.pendingClipboardMessage = nil
-                }
-            }
+            .onAppear { consumePendingBanner() }
+            .onChange(of: model.pendingBanner) { _ in consumePendingBanner() }
         }
         .navigationViewStyle(StackNavigationViewStyle())
     }
@@ -368,6 +364,12 @@ struct LibraryView: View {
         boardID = nil
         tag = nil
         creator = nil
+    }
+
+    private func consumePendingBanner() {
+        guard let pending = model.pendingBanner else { return }
+        banner = pending
+        model.pendingBanner = nil
     }
 
     private func saveFromClipboard() {

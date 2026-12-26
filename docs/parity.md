@@ -24,7 +24,7 @@
 | L12 | 归档 / 星标 | 文案「取消归档（⌘E）」「取消星标」 | 列表左滑 + 详情按钮 + 筛选 | `testQueryFiltersSearchAndSort`（归档筛选）、`testQueryFiltersSearchAndSort`（星标筛选） | 已实现并验证 |
 | L13 | 隐私空间（生物识别解锁，导出/搜索隐藏） | `PrivateLockView`、`PrivateSpaceModule`、`isPrivate`、文案「已导入 %lld 条（已跳过 %lld 条隐私收藏）」 | `PrivacyLock`（LocalAuthentication，设备密码兜底）+ 查询过滤 + 导出剔除 | `testPrivatePostsAreHiddenFromDefaultQuery`、`testPrivatePostsAreSkippedOnImport`、`PrivacyLockTests`、XCUITest `testPrivateSpaceRequiresUnlockAndSettingsPersist` | 已实现并验证 |
 | L14 | 删除后可撤销 | 文案「删除（⌘⌫），几秒内可以撤销」 | `LibraryStore.undoBuffer` + 底部撤销条 | `testDeleteAndUndo` | 已实现并验证 |
-| L15 | 空态 / 加载态 / 错误态 | 原版空列表与"剪贴板里没有链接"等提示 | `EmptyStateView`、`ProgressView`、抓取失败仍保存 | XCUITest 首次启动断言空态→种子行；抓取失败分支有独立文案 | 等价重做 |
+| L15 | 空态 / 加载态 / 错误态 | 原版空列表与"剪贴板里没有链接"等提示 | `EmptyStateView`（无收藏/无匹配两种文案）、抓取中的 `ProgressView`、抓取失败仍保存并在返回列表后用横幅提示 | XCUITest 首启断言种子列表可见；抓取失败横幅与剪贴板为空提示为同一 `pendingBanner` 通路 | 等价重做 |
 | L16 | 深色模式 | 原版跟随系统外观（`NSAccentColorName`、Appearance 设置） | `.preferredColorScheme` + 设置项 | 设置「外观」三选一，随系统 | 等价重做 |
 | L17 | 应用图标 | `AppIcon.icns` | 原创篮子图形（`tools/make_icons.py` 生成 9 个尺寸），**不复用原版图标资源** | CI `actool` 编译 AppIcon 通过 | 等价重做 |
 | L18 | 启动屏 | macOS 无此项 | `UILaunchScreen` 空字典（系统默认背景） | 构建产物 `Info.plist` 校验 | 等价重做 |

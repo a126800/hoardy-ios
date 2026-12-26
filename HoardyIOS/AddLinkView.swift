@@ -12,7 +12,6 @@ struct AddLinkView: View {
     @State private var isSaving = false
     @State private var errorText: String?
     @State private var duplicatePrompt = false
-    @State private var previewTitle: String?
 
     var body: some View {
         NavigationView {
@@ -29,11 +28,6 @@ struct AddLinkView: View {
                         }
                     } label: {
                         Label(L("add.paste"), systemImage: "doc.on.clipboard")
-                    }
-                    if let previewTitle = previewTitle {
-                        Text(previewTitle)
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
                     }
                 }
 
@@ -137,10 +131,11 @@ struct AddLinkView: View {
             isSaving = false
             if added == nil {
                 errorText = L("add.duplicate")
-            } else if fetchFailed {
-                previewTitle = L("add.fetch.failed")
-                presentationMode.wrappedValue.dismiss()
             } else {
+                if fetchFailed {
+                    // 保存成功但元信息没抓到：回到列表后用横幅说明，不阻断保存。
+                    model.pendingBanner = L("add.fetch.failed")
+                }
                 presentationMode.wrappedValue.dismiss()
             }
         }

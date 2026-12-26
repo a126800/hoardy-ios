@@ -29,8 +29,8 @@ final class AppModel: ObservableObject {
     let fetcher: MetadataFetching
     let privacy: PrivacyLock
 
-    /// 从剪贴板收藏等一次性提示，由 LibraryView 消费。
-    @Published var pendingClipboardMessage: String?
+    /// 一次性提示（剪贴板无链接、抓取元信息失败等），由 LibraryView 消费后清空。
+    @Published var pendingBanner: String?
 
     init() {
         let settings = SettingsStore()
