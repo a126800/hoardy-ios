@@ -95,9 +95,27 @@ enum StudioEditorTarget: Identifiable {
 struct StudioEditorSheet: View {
     @EnvironmentObject var model: AppModel
 
+    @Environment(\.dismiss) private var dismiss
+
     let target: StudioEditorTarget
     var onFinish: () -> Void = {}
     @State private var name = ""
+
+    private func close() {
+        onFinish()
+        dismiss()
+    }
+
+    private func commit() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let project = target.existingProject {
+            model.store.renameProject(id: project.id, to: trimmed)
+        } else if model.store.createProject(name: trimmed) == nil {
+            return
+        }
+        close()
+    }
 
     var body: some View {
         NavigationView {
@@ -107,27 +125,23 @@ struct StudioEditorSheet: View {
                         .accessibilityIdentifier("projectNameField")
                 }
                 Section(footer: Text(L("studio.pro.note")).font(.caption2)) {
-                    EmptyView()
+                    Button {
+                        commit()
+                    } label: {
+                        Text(L("common.save")).frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("saveProjectButton")
                 }
             }
             .navigationTitle(target.existingProject == nil ? L("studio.new") : L("common.rename"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { onFinish() }
+                    Button(L("common.cancel")) { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("common.save")) {
-                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !trimmed.isEmpty else { return }
-                        if let project = target.existingProject {
-                            model.store.renameProject(id: project.id, to: trimmed)
-                        } else if model.store.createProject(name: trimmed) == nil {
-                            return
-                        }
-                        onFinish()
-                    }
-                    .accessibilityIdentifier("saveProjectButton")
+                    Button(L("common.save")) { commit() }
+                        .accessibilityIdentifier("saveProjectNavButton")
                 }
             }
             .onAppear {
@@ -338,9 +352,16 @@ struct StudioProjectView: View {
 struct ReferencePickerSheet: View {
     @EnvironmentObject var model: AppModel
 
+    @Environment(\.dismiss) private var dismiss
+
     let projectID: UUID
     var onFinish: () -> Void = {}
     @State private var searchText = ""
+
+    private func close() {
+        onFinish()
+        dismiss()
+    }
 
     private var candidates: [Post] {
         model.store.posts.filter { !$0.isPrivate }
@@ -353,7 +374,7 @@ struct ReferencePickerSheet: View {
             List(candidates) { post in
                 Button {
                     model.store.addReference(postID: post.id, to: projectID)
-                    onFinish()
+                    close()
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(post.title.isEmpty ? post.url : post.title)
@@ -371,7 +392,7 @@ struct ReferencePickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { onFinish() }
+                    Button(L("common.cancel")) { close() }
                 }
             }
         }

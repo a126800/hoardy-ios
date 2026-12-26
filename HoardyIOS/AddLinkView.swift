@@ -5,7 +5,9 @@ struct AddLinkView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var settings: SettingsStore
 
-    /// 由呈现方关闭 sheet：比 presentationMode 在「sheet 内再套 NavigationView」时更可靠。
+    @Environment(\.dismiss) private var dismiss
+
+    /// 由呈现方关闭 sheet；同时调用 dismiss 兜底，避免任一路径失效。
     var onFinish: () -> Void = {}
 
     @State private var urlText = ""
@@ -62,16 +64,26 @@ struct AddLinkView: View {
                         Text(errorText).font(.footnote).foregroundColor(.red)
                     }
                 }
+
+                Section {
+                    Button {
+                        performSave(force: false)
+                    } label: {
+                        Text(L("add.save"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("saveLinkButton")
+                }
             }
             .navigationTitle(L("add.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { onFinish() }
+                    Button(L("common.cancel")) { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("add.save")) { performSave(force: false) }
-                        .accessibilityIdentifier("saveLinkButton")
+                        .accessibilityIdentifier("saveLinkNavButton")
                 }
             }
             .alert(isPresented: $duplicatePrompt) {
@@ -81,6 +93,11 @@ struct AddLinkView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+    }
+
+    private func close() {
+        onFinish()
+        dismiss()
     }
 
     private var parsedTags: [String] {
@@ -138,7 +155,7 @@ struct AddLinkView: View {
                     // 保存成功但元信息没抓到：回到列表后用横幅说明，不阻断保存。
                     model.pendingBanner = L("add.fetch.failed")
                 }
-                onFinish()
+                close()
             }
         }
     }

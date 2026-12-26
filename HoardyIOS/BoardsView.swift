@@ -95,9 +95,27 @@ enum BoardEditorTarget: Identifiable {
 struct BoardEditorSheet: View {
     @EnvironmentObject var model: AppModel
 
+    @Environment(\.dismiss) private var dismiss
+
     let target: BoardEditorTarget
     var onFinish: () -> Void = {}
     @State private var name = ""
+
+    private func close() {
+        onFinish()
+        dismiss()
+    }
+
+    private func commit() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let board = target.existingBoard {
+            model.store.renameBoard(id: board.id, to: trimmed)
+        } else if model.store.createBoard(name: trimmed) == nil {
+            return
+        }
+        close()
+    }
 
     var body: some View {
         NavigationView {
@@ -106,25 +124,24 @@ struct BoardEditorSheet: View {
                     TextField(L("boards.name"), text: $name)
                         .accessibilityIdentifier("boardNameField")
                 }
+                Section {
+                    Button {
+                        commit()
+                    } label: {
+                        Text(L("common.save")).frame(maxWidth: .infinity)
+                    }
+                    .accessibilityIdentifier("saveBoardButton")
+                }
             }
             .navigationTitle(target.existingBoard == nil ? L("boards.new") : L("common.rename"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("common.cancel")) { onFinish() }
+                    Button(L("common.cancel")) { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("common.save")) {
-                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !trimmed.isEmpty else { return }
-                        if let board = target.existingBoard {
-                            model.store.renameBoard(id: board.id, to: trimmed)
-                        } else if model.store.createBoard(name: trimmed) == nil {
-                            return
-                        }
-                        onFinish()
-                    }
-                    .accessibilityIdentifier("saveBoardButton")
+                    Button(L("common.save")) { commit() }
+                        .accessibilityIdentifier("saveBoardNavButton")
                 }
             }
             .onAppear {

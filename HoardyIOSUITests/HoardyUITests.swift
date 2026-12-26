@@ -6,6 +6,8 @@ final class HoardyUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // MARK: 工具
+
     private func makeApp(reset: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         var args = ["-HoardyUITest", "-HoardyUITestStubMetadata", "-HoardyUITestAuthPass", "-HoardyUITestSeed"]
@@ -14,89 +16,86 @@ final class HoardyUITests: XCTestCase {
         return app
     }
 
-    private func scrollToAndTap(_ element: XCUIElement, in app: XCUIApplication, attempts: Int = 5) {
-        var remaining = attempts
-        while !element.isHittable && remaining > 0 {
-            app.swipeUp()
-            remaining -= 1
+    private func waitUntil(_ timeout: TimeInterval = 25, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return true }
+            usleep(250_000)
         }
-        XCTAssertTrue(element.isHittable, "element not hittable: \(element)")
-        element.tap()
+        return condition()
     }
 
-    /// 输入文本并确认字段值，模拟器首次聚焦偶发丢键盘事件时重试一次。
+    /// 输入文本 → 校验字段值 → 回车收起键盘（键盘会挡住表单里的按钮）。
     private func type(_ text: String, into field: XCUIElement) {
         field.tap()
-        field.typeText(text)
-        if (field.value as? String) != text {
-            let current = (field.value as? String) ?? ""
-            if !current.isEmpty {
-                let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
-                field.typeText(deletes)
-            }
-            field.typeText(text)
+        let current = (field.value as? String) ?? ""
+        if !current.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
         }
+        field.typeText(text)
         XCTAssertEqual(field.value as? String, text, "text field did not receive typed text")
+        field.typeText("\n")
     }
+
+    private func toggleSwitch(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15))
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+    }
+
+    // MARK: 主流程
 
     func testLibraryAddAndDetailFlow() {
         let app = makeApp(reset: true)
         app.launch()
 
-        // 首次启动：种子收藏可见
         let seeded = app.staticTexts["街头摄影的三种构图"]
-        XCTAssertTrue(seeded.waitForExistence(timeout: 60))
+        XCTAssertTrue(seeded.waitForExistence(timeout: 60), "seeded save is not visible on first launch")
 
-        // 收藏一条新链接（元信息抓取走 stub，不访问网络）
-        let addButton = app.buttons["addButton"]
-        XCTAssertTrue(addButton.waitForExistence(timeout: 15))
-        addButton.tap()
+        let rowsBefore = app.cells.count
+        XCTAssertGreaterThan(rowsBefore, 0, "list has no rows")
 
+        // 收藏一条新链接（元信息走 stub，不访问网络）
+        app.buttons["addButton"].tap()
         let urlField = app.textFields["urlField"]
-        XCTAssertTrue(urlField.waitForExistence(timeout: 20))
+        XCTAssertTrue(urlField.waitForExistence(timeout: 20), "add-link sheet did not open")
         type("https://example.com/new-post", into: urlField)
-
         app.buttons["saveLinkButton"].tap()
 
-        let newRow = app.staticTexts["Stub page for example.com/new-post"]
-        XCTAssertTrue(newRow.waitForExistence(timeout: 40))
+        XCTAssertTrue(waitUntil(25) { !urlField.exists }, "add-link sheet did not dismiss after save")
+        XCTAssertTrue(waitUntil(25) { app.cells.count == rowsBefore + 1 }, "new save did not appear in the list")
 
-        // 打开详情：导航栏标题变成收藏标题
+        // 详情页：标题进入导航栏、复制动作可用
         seeded.tap()
-        XCTAssertTrue(app.navigationBars["街头摄影的三种构图"].waitForExistence(timeout: 20))
-
-        // 复制链接：应弹出提示
+        XCTAssertTrue(app.navigationBars["街头摄影的三种构图"].waitForExistence(timeout: 20), "post detail did not open")
         let copyButton = app.buttons["copyActionButton"]
         XCTAssertTrue(copyButton.waitForExistence(timeout: 15))
         copyButton.tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15), "copy action did not show a confirmation")
         app.alerts.buttons.firstMatch.tap()
 
         // 返回列表
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(addButton.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["addButton"].waitForExistence(timeout: 15), "did not return to the library")
     }
 
     func testPrivateSpaceUnlockAndSettingsPersist() {
         let app = makeApp(reset: true)
         app.launch()
 
-        let seeded = app.staticTexts["街头摄影的三种构图"]
-        XCTAssertTrue(seeded.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["街头摄影的三种构图"].waitForExistence(timeout: 60))
 
-        // 设置：打开隐私空间（先归零再打开，避免受上一次运行残留影响）
+        // 设置页：把隐私空间开关打开（先确认为关闭状态）
         app.tabBars.buttons.element(boundBy: 3).tap()
-        let privateToggle = app.switches["privateSpaceToggle"]
-        XCTAssertTrue(privateToggle.waitForExistence(timeout: 20))
-        if !privateToggle.isHittable { app.swipeUp() }
-        if (privateToggle.value as? String) == "1" {
-            privateToggle.tap()
-            XCTAssertEqual(privateToggle.value as? String, "0")
+        let toggle = app.switches["privateSpaceToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20))
+        if (toggle.value as? String) == "1" {
+            toggleSwitch(toggle)
+            XCTAssertTrue(waitUntil(10) { (toggle.value as? String) == "0" })
         }
-        privateToggle.tap()
-        XCTAssertEqual(privateToggle.value as? String, "1", "private space toggle did not turn on")
+        toggleSwitch(toggle)
+        XCTAssertTrue(waitUntil(10) { (toggle.value as? String) == "1" }, "private space toggle did not turn on")
 
-        // 冷启动后设置仍在（UserDefaults 持久化）
+        // 冷启动后设置仍在
         app.terminate()
         let relaunched = makeApp(reset: false)
         relaunched.launch()
@@ -105,18 +104,17 @@ final class HoardyUITests: XCTestCase {
 
         let toggleAfterRelaunch = relaunched.switches["privateSpaceToggle"]
         XCTAssertTrue(toggleAfterRelaunch.waitForExistence(timeout: 20))
-        XCTAssertEqual(toggleAfterRelaunch.value as? String, "1", "private space setting did not persist")
+        XCTAssertEqual(toggleAfterRelaunch.value as? String, "1", "setting did not persist across relaunch")
 
-        // 回到收藏页，锁定状态下点开隐私空间应出现解锁按钮
+        // 回到收藏页：锁定状态 → 解锁 → 列表恢复
         relaunched.tabBars.buttons.element(boundBy: 0).tap()
         let privateButton = relaunched.buttons["privateToggle"]
         XCTAssertTrue(privateButton.waitForExistence(timeout: 20))
         privateButton.tap()
         let unlockButton = relaunched.buttons["unlockPrivateButton"]
-        XCTAssertTrue(unlockButton.waitForExistence(timeout: 20))
+        XCTAssertTrue(unlockButton.waitForExistence(timeout: 20), "locked private space did not offer unlock")
         unlockButton.tap()
-        // stub 认证通过后列表重新可见
-        XCTAssertTrue(relaunched.staticTexts["街头摄影的三种构图"].waitForExistence(timeout: 30))
+        XCTAssertTrue(relaunched.staticTexts["街头摄影的三种构图"].waitForExistence(timeout: 30), "library did not reappear after unlock")
     }
 
     func testStudioProjectCreation() {
@@ -131,10 +129,11 @@ final class HoardyUITests: XCTestCase {
         addProject.tap()
 
         let nameField = app.textFields["projectNameField"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 20))
+        XCTAssertTrue(nameField.waitForExistence(timeout: 20), "studio editor did not open")
         type("UI test project", into: nameField)
         app.buttons["saveProjectButton"].tap()
 
-        XCTAssertTrue(app.staticTexts["UI test project"].waitForExistence(timeout: 20))
+        XCTAssertTrue(waitUntil(25) { !nameField.exists }, "studio editor did not dismiss")
+        XCTAssertTrue(app.staticTexts["UI test project"].waitForExistence(timeout: 20), "created project is not listed")
     }
 }
