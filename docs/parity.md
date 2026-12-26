@@ -11,7 +11,7 @@
 | ID | 原功能 | 证据 | iOS 实现 | 验证方式 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | L01 | 收藏一个链接（输入/粘贴 URL） | 安装说明「收藏链接」；文案「写点什么…」「保存」 | `AddLinkView` 输入 URL → 抓取元信息 → 入库 | `LibraryStoreTests.testAddPersistsAndReloads`；XCUITest `testLibraryAddAndDetailFlow` | 已实现并验证 |
-| L02 | 一键收藏剪贴板里的链接 | 菜单栏文案「Hoardy：点一下收藏剪贴板里的链接」；「剪贴板里没有链接」 | 收藏页工具栏 →「从剪贴板收藏链接」，复用同一条保存路径 | 与 L01 同一 `performSave` 代码路径；剪贴板为空时弹提示 | 等价重做 |
+| L02 | 一键收藏剪贴板里的链接 | 菜单栏文案「Hoardy：点一下收藏剪贴板里的链接」；「剪贴板里没有链接」 | 收藏页工具栏 →「从剪贴板收藏链接」，复用同一条保存路径 | 与 L01 同一 `performSave` 代码路径；`extractURL` 负责从分享文案里取出链接，`testExtractURLFromShareText` 覆盖 6 种输入 | 等价重做 |
 | L03 | 重复链接去重，可开关 | 文案「允许重复收藏同一个链接」「这个链接已经收藏过了」 | `URLTools.canonicalize`（去 www/跟踪参数/尾斜杠）+ `SettingsStore.allowDuplicates` | `testDuplicateIsRejectedUnlessAllowed`、`testCanonicalizeStripsTrackingAndWww` | 已实现并验证 |
 | L04 | 抓取标题/摘要/作者/站点/封面 | 原版收藏条目含 `authorName`/`authorAvatarURL`/`previewText`/`coverID` 等字段 | `HTMLMetadataParser`（og/twitter/canonical/`<title>`、HTML 实体解码、相对 URL 解析） | `MetadataParserTests` 7 项 | 已实现并验证 |
 | L05 | 封面图片本地保存（可关） | 文案「下载视频文件（关闭后只存封面…）」；`LibraryStore` 媒体目录 | `storeCoverImage` + `Media/` 目录 + 设置开关 | `testCoverImageStorage` | 已实现并验证 |
@@ -94,7 +94,11 @@
 
 ## CI 验收记录
 
-- 工作流：`.github/workflows/build-ipa.yml`（`macos-latest` + Xcode 最新可用版本 + iPhone 模拟器）。
-- 已通过的 CI 运行：[`51920599310`](https://github.com/a126800/hoardy-ios/actions/runs/51920599310)（`main`）与 [`51920636182`](https://github.com/a126800/hoardy-ios/actions/runs/51920636182)（`v1.0.0` 发布）。
-- 单元/集成测试 23 项、XCUITest 3 条均在模拟器上真实执行通过；`Build unsigned device app`、`Package Payload/ IPA`、`Verify IPA structure and Mach-O` 全部通过。
-- Release 资产 `hoardy-1.0.0-unsigned.ipa`：612,914 字节，SHA-256 `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7`，用 `tools/verify_ipa.py` 复验通过（arm64、iOS 15.0、无签名、无 provisioning）。
+- 工作流：`.github/workflows/build-ipa.yml`（`macos-latest` + Xcode 最新可用版本 + iPhone 模拟器）。版本号集中在 workflow 的 `APP_VERSION` / `BUILD_NUMBER`。
+- 已通过的 CI 运行：
+  - v1.0.0：[`51920599310`](https://github.com/a126800/hoardy-ios/actions/runs/51920599310)（`main`）、[`51920636182`](https://github.com/a126800/hoardy-ios/actions/runs/51920636182)（发布）
+  - v1.0.1：[`51928603952`](https://github.com/a126800/hoardy-ios/actions/runs/51928603952)（发布）
+- 单元/集成测试、XCUITest 3 条均在模拟器上真实执行通过；`Build unsigned device app`、`Package Payload/ IPA`、`Verify IPA structure and Mach-O` 全部通过。
+- v1.0.0 资产 `hoardy-1.0.0-unsigned.ipa`：612,914 字节，SHA-256 `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7`。
+- v1.0.1 资产 `hoardy-1.0.1-unsigned.ipa`：613,371 字节，SHA-256 `7c6db9d445ece2292650a728f5cb059236c616f399dbf18cf1026739780140ad`，`tools/verify_ipa.py` 复验通过（arm64、iOS 15.0、无签名、无 provisioning）。
+- 1.0.1 修复：分享文案里的链接提取（`URLTools.extractURL`，先正则截断再整串兜底，避免中文句子被 IDNA 成伪域名、句末标点被百分号编码）；「从剪贴板收藏」改为打开预填确认页；空态增加剪贴板入口；粘贴被拒有明确提示。

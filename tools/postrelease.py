@@ -22,7 +22,8 @@ size = len(data)
 print("downloaded:", URL)
 print("size:", size, "sha256:", sha)
 
-subprocess.check_call([sys.executable, "tools/verify_ipa.py", OUT])
+env = dict(os.environ, APP_VERSION=TAG.replace("v", ""), BUILD_NUMBER=os.environ.get("BUILD_NUMBER", "2"))
+subprocess.check_call([sys.executable, "tools/verify_ipa.py", OUT], env=env)
 
 readme = open("README.md", encoding="utf-8").read()
 readme = re.sub(r"\| 大小 \| [^|]+\|", "| 大小 | %s 字节 |" % format(size, ","), readme, count=1)

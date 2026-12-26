@@ -125,10 +125,14 @@ def main():
 
         if info_plist.get("CFBundleIdentifier") != "io.github.a126800.hoardy":
             fail("unexpected CFBundleIdentifier")
-        if info_plist.get("CFBundleShortVersionString") != "1.0.0":
-            fail("unexpected CFBundleShortVersionString")
-        if info_plist.get("CFBundleVersion") != "1":
-            fail("unexpected CFBundleVersion")
+        expected_version = os.environ.get("APP_VERSION")
+        expected_build = os.environ.get("BUILD_NUMBER")
+        if expected_version and info_plist.get("CFBundleShortVersionString") != expected_version:
+            fail("unexpected CFBundleShortVersionString: %s (want %s)"
+                 % (info_plist.get("CFBundleShortVersionString"), expected_version))
+        if expected_build and info_plist.get("CFBundleVersion") != expected_build:
+            fail("unexpected CFBundleVersion: %s (want %s)"
+                 % (info_plist.get("CFBundleVersion"), expected_build))
         if info_plist.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]:
             fail("CFBundleSupportedPlatforms must be [iPhoneOS]")
         minimum = info_plist.get("MinimumOSVersion", "")

@@ -69,8 +69,8 @@ IPA 内不含 `embedded.mobileprovision` 与 `_CodeSignature`，这是有意为�
 | 项 | 值 |
 | --- | --- |
 | 下载 | <https://github.com/a126800/hoardy-ios/releases/latest/download/hoardy-1.0.1-unsigned.ipa> |
-| 大小 | 612,914 字节 |
-| SHA-256 | `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7` |
+| 大小 | 613,371 字节 |
+| SHA-256 | `7c6db9d445ece2292650a728f5cb059236c616f399dbf18cf1026739780140ad` |
 | Bundle ID / 版本 | `io.github.a126800.hoardy` / 1.0.1 (2) |
 | 架构 / 平台 | arm64 / `LC_BUILD_VERSION platform=2`（iOS），MinimumOSVersion 15.0 |
 | 签名状态 | 无 `_CodeSignature`、无 provisioning（TrollStore 重签） |
