@@ -1,0 +1,223 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SCHEME: HoardyIOS
+  PROJECT: HoardyIOS.xcodeproj
+  APP_NAME: HoardyIOS
+  IPA_NAME: hoardy-1.0.0-unsigned.ipa
+
+jobs:
+  build:
+    name: Test and build unsigned IPA
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Pick an available iPhone simulator
+        id: simulator
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, os
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          data = json.loads(raw)
+          picked = None
+          for runtime, devices in sorted(data.get("devices", {}).items()):
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if not device.get("isAvailable"):
+                      continue
+                  if "iPhone" not in device.get("name", ""):
+                      continue
+                  picked = device["name"]
+          print("available runtimes:")
+          for runtime, devices in sorted(data.get("devices", {}).items()):
+              for device in devices:
+                  if "iPhone" in device.get("name", ""):
+                      print(" ", runtime, device.get("name"), device.get("udid"), device.get("isAvailable"))
+          if not picked:
+              raise SystemExit("no available iPhone simulator found")
+          print("picked:", picked)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write("name=%s\n" % picked)
+          PY
+
+      - name: Run unit and UI tests on simulator
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }},OS=latest" \
+            -resultBundlePath TestResults.xcresult \
+            -enableCodeCoverage NO \
+            2>&1 | tee test.log
+
+      - name: Capture simulator screenshots
+        continue-on-error: true
+        run: |
+          set -x
+          xcrun simctl boot "${{ steps.simulator.outputs.name }}" || true
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.name }}" -b || true
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "$APP_NAME.app" -path "*Debug-iphonesimulator*" | head -1)
+          echo "app: $APP_PATH"
+          mkdir -p docs/screenshots
+          xcrun simctl install booted "$APP_PATH"
+          xcrun simctl launch booted io.github.a126800.hoardy \
+            -HoardyUITest -HoardyUITestSeed -HoardyUITestStubMetadata -HoardyUITestAuthPass || true
+          sleep 6
+          xcrun simctl io booted screenshot docs/screenshots/library.png
+          xcrun simctl terminate booted io.github.a126800.hoardy || true
+          xcrun simctl launch booted io.github.a126800.hoardy \
+            -HoardyUITest -HoardyUITestSeed -HoardyUITestStubMetadata -HoardyUITestAuthPass || true
+          sleep 4
+          xcrun simctl io booted screenshot docs/screenshots/app.png
+
+      - name: Build unsigned device app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee build.log
+
+      - name: Package Payload/ IPA
+        run: |
+          set -eux
+          rm -rf dist
+          mkdir -p dist/Payload
+          cp -R "build/Build/Products/Release-iphoneos/$APP_NAME.app" dist/Payload/
+          find dist -name ".DS_Store" -delete
+          rm -rf dist/Payload/$APP_NAME.app/__MACOSX
+          rm -rf dist/Payload/$APP_NAME.app/_CodeSignature
+          rm -f dist/Payload/$APP_NAME.app/embedded.mobileprovision
+          (cd dist && zip -qryX "$IPA_NAME" Payload)
+          ls -l dist
+
+      - name: Verify IPA structure and Mach-O
+        run: |
+          set -eux
+          python3 - <<'PY'
+          import plistlib, subprocess, sys, zipfile
+          ipa = "dist/hoardy-1.0.0-unsigned.ipa"
+          with zipfile.ZipFile(ipa) as zf:
+              names = zf.namelist()
+              assert names, "empty ipa"
+              top = {n.split("/")[0] for n in names}
+              assert top == {"Payload"}, "IPA root must be Payload/, got %s" % top
+              app_prefix = "Payload/HoardyIOS.app/"
+              info_name = app_prefix + "Info.plist"
+              assert info_name in names, "missing Info.plist"
+              exe = app_prefix + "HoardyIOS"
+              assert exe in names, "missing executable"
+              info = plistlib.loads(zf.read(info_name))
+              print("CFBundleIdentifier:", info.get("CFBundleIdentifier"))
+              print("CFBundleShortVersionString:", info.get("CFBundleShortVersionString"))
+              print("CFBundleVersion:", info.get("CFBundleVersion"))
+              print("CFBundleSupportedPlatforms:", info.get("CFBundleSupportedPlatforms"))
+              print("MinimumOSVersion:", info.get("MinimumOSVersion"))
+              assert info.get("CFBundleIdentifier") == "io.github.a126800.hoardy"
+              assert info.get("CFBundleShortVersionString") == "1.0.0"
+              assert info.get("CFBundleVersion") == "1"
+              assert info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"]
+              assert "embedded.mobileprovision" not in " ".join(names)
+              assert "_CodeSignature" not in " ".join(names)
+              for bad in ("Sparkle", "AppKit", "MacOS"):
+                  assert bad not in " ".join(names), "unexpected macOS artifact: " + bad
+              zf.extract(exe, "verify-extract")
+          print("ipa structure OK")
+          PY
+          lipo -info verify-extract/Payload/HoardyIOS.app/HoardyIOS
+          vtool -show-build verify-extract/Payload/HoardyIOS.app/HoardyIOS
+          otool -l verify-extract/Payload/HoardyIOS.app/HoardyIOS | grep -A4 LC_BUILD_VERSION || true
+          shasum -a 256 dist/hoardy-1.0.0-unsigned.ipa | tee ipa.sha256
+          stat -f "%z bytes" dist/hoardy-1.0.0-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoardy-1.0.0-unsigned-ipa
+          path: dist/hoardy-1.0.0-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            TestResults.xcresult
+            test.log
+            build.log
+          if-no-files-found: warn
+
+      - name: Upload screenshots
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: warn
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hoardy-1.0.0-unsigned-ipa
+          path: dist
+
+      - name: Download screenshots
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Hoardy iOS ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            未签名 IPA，供 TrollStore / 自签使用。CI 用 `CODE_SIGNING_ALLOWED=NO` 构建，不含描述文件与 `_CodeSignature`。
+
+            安装：把 `hoardy-1.0.0-unsigned.ipa` 传到设备，用 TrollStore 打开 → Install。
+          files: |
+            dist/*.ipa
+
+      - name: Attach screenshots to the release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" screenshots/*.png --clobber --repo "${GITHUB_REPOSITORY}"
