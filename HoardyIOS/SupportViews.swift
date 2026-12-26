@@ -212,6 +212,8 @@ struct EmptyStateView: View {
     let message: String
     var actionTitle: String?
     var action: (() -> Void)?
+    var secondaryTitle: String?
+    var secondaryAction: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -230,10 +232,14 @@ struct EmptyStateView: View {
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 4)
             }
+            if let secondaryTitle = secondaryTitle, let secondaryAction = secondaryAction {
+                Button(secondaryTitle, action: secondaryAction)
+                    .buttonStyle(.bordered)
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

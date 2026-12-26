@@ -65,6 +65,24 @@ final class MetadataParserTests: XCTestCase {
         XCTAssertNil(URLTools.normalize("   "))
     }
 
+    func testExtractURLFromShareText() {
+        // 纯链接
+        XCTAssertEqual(URLTools.extractURL(from: "https://example.com/a")?.absoluteString,
+                       "https://example.com/a")
+        // 分享文案：标题 + 链接 + 诱导语
+        XCTAssertEqual(URLTools.extractURL(from: "街头摄影的三种构图 https://mp.weixin.qq.com/s/AbCdEf 复制打开")?.absoluteString,
+                       "https://mp.weixin.qq.com/s/AbCdEf")
+        // 裸域名
+        XCTAssertEqual(URLTools.extractURL(from: "看这个 mp.weixin.qq.com/s/AbCdEf 挺有意思")?.absoluteString,
+                       "https://mp.weixin.qq.com/s/AbCdEf")
+        // 结尾带中文标点
+        XCTAssertEqual(URLTools.extractURL(from: "https://example.com/a。")?.absoluteString,
+                       "https://example.com/a")
+        // 没有任何链接
+        XCTAssertNil(URLTools.extractURL(from: "今天天气不错，没有链接"))
+        XCTAssertNil(URLTools.extractURL(from: "   "))
+    }
+
     func testStubFetcherIsDeterministic() async throws {
         let fetcher = StubMetadataFetcher()
         let url = URL(string: "https://example.com/stub")!

@@ -87,6 +87,7 @@ struct LibraryView: View {
     @State private var tag: String?
     @State private var creator: String?
     @State private var showAdd = false
+    @State private var clipboardDraft: String?
     @State private var showPrivate = false
     @State private var showImportPicker = false
     @State private var banner: String?
@@ -129,7 +130,10 @@ struct LibraryView: View {
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: L("library.search"))
             .toolbar { toolbarContent }
             .sheet(isPresented: $showAdd) {
-                AddLinkView(onFinish: { showAdd = false })
+                AddLinkView(onFinish: {
+                    showAdd = false
+                    clipboardDraft = nil
+                }, initialURL: clipboardDraft ?? "")
                     .environmentObject(model)
                     .environmentObject(settings)
             }
@@ -269,7 +273,9 @@ struct LibraryView: View {
                            title: L("library.empty.title"),
                            message: L("library.empty.body"),
                            actionTitle: L("library.empty.action"),
-                           action: { showAdd = true })
+                           action: { showAdd = true },
+                           secondaryTitle: L("library.clipboard.save"),
+                           secondaryAction: { saveFromClipboard() })
         }
     }
 
@@ -370,31 +376,25 @@ struct LibraryView: View {
         model.pendingBanner = nil
     }
 
+    /// 从剪贴板取链接：分享文案里常带标题/说明，所以先抓第一个链接，
+    /// 抓到后打开预填好的收藏页（而不是静默入库），用户能看见到底抓到了什么。
     private func saveFromClipboard() {
-        guard let text = UIPasteboard.general.string, let url = URLTools.normalize(text) else {
+        let pasteboard = UIPasteboard.general
+        guard pasteboard.hasStrings else {
             banner = L("library.clipboard.empty")
             return
         }
-        Task {
-            var metadata: LinkMetadata?
-            do {
-                metadata = try await model.fetcher.fetch(url: url)
-            } catch {
-                metadata = nil
-            }
-            var post = Post(url: url.absoluteString,
-                            canonicalURL: URLTools.canonicalize(metadata?.canonicalURL ?? url.absoluteString),
-                            title: metadata?.title ?? URLTools.displayHost(url.absoluteString),
-                            summary: metadata?.summary ?? "",
-                            author: metadata?.author ?? "",
-                            siteName: metadata?.siteName ?? URLTools.displayHost(url.absoluteString),
-                            imageURL: metadata?.imageURL,
-                            source: "clipboard")
-            post.localImageName = await downloadCoverIfNeeded(imageURL: metadata?.imageURL)
-            if model.store.add(post) == nil {
-                banner = L("add.duplicate")
-            }
+        guard let text = pasteboard.string, !text.isEmpty else {
+            banner = L("library.clipboard.denied")
+            return
         }
+        guard let url = URLTools.extractURL(from: text) else {
+            banner = L("library.clipboard.empty")
+            return
+        }
+        clipboardDraft = url.absoluteString
+        banner = L("library.clipboard.ready")
+        showAdd = true
     }
 
     private func downloadCoverIfNeeded(imageURL: String?) async -> String? {

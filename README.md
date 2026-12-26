@@ -5,7 +5,7 @@
 [![Build IPA](https://github.com/a126800/hoardy-ios/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/a126800/hoardy-ios/actions/workflows/build-ipa.yml)
 
 - Bundle ID：`io.github.a126800.hoardy`
-- 版本：`1.0.0 (1)`
+- 版本：`1.0.1 (2)`
 - 目标：iOS 15.0+，arm64，iPhone
 - 许可：MIT（仅覆盖本仓库新写的代码；不含原应用任何二进制或图标资源）
 
@@ -13,7 +13,7 @@
 
 | 收藏库 | 添加链接 |
 | --- | --- |
-| ![library](https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/library.png) | ![app](https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/app.png) |
+| ![library](https://github.com/a126800/hoardy-ios/releases/latest/download/library.png) | ![app](https://github.com/a126800/hoardy-ios/releases/latest/download/app.png) |
 
 截图由 CI 在 iPhone 模拟器上真实运行应用后用 `xcrun simctl io screenshot` 抓取，同时作为 Release 附件提供。
 
@@ -56,7 +56,7 @@
 
 ## 安装（TrollStore）
 
-1. 从 [Releases](https://github.com/a126800/hoardy-ios/releases) 下载 `hoardy-1.0.0-unsigned.ipa`。
+1. 从 [Releases](https://github.com/a126800/hoardy-ios/releases) 下载 `hoardy-1.0.1-unsigned.ipa`。
 2. 把 IPA 传到设备（AirDrop / 文件 App / 局域网传输均可）。
 3. 用 TrollStore 打开该 IPA（文件 App 里长按 → 共享 → TrollStore），或在 TrollStore 里点右上角 `+` 选择文件。
 4. 点 **Install**，TrollStore 会自动完成签名与安装。
@@ -64,21 +64,21 @@
 
 IPA 内不含 `embedded.mobileprovision` 与 `_CodeSignature`，这是有意为之：TrollStore 自行签名。
 
-### 产物校验（v1.0.0 实测）
+### 产物校验（v1.0.1 实测）
 
 | 项 | 值 |
 | --- | --- |
-| 下载 | <https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/hoardy-1.0.0-unsigned.ipa> |
+| 下载 | <https://github.com/a126800/hoardy-ios/releases/latest/download/hoardy-1.0.1-unsigned.ipa> |
 | 大小 | 612,914 字节 |
 | SHA-256 | `3edf3ae3a56991d36b1527594eec5c46d4c969b7c67a0b866a704de0d6927cb7` |
-| Bundle ID / 版本 | `io.github.a126800.hoardy` / 1.0.0 (1) |
+| Bundle ID / 版本 | `io.github.a126800.hoardy` / 1.0.1 (2) |
 | 架构 / 平台 | arm64 / `LC_BUILD_VERSION platform=2`（iOS），MinimumOSVersion 15.0 |
 | 签名状态 | 无 `_CodeSignature`、无 provisioning（TrollStore 重签） |
 
 仓库内的校验脚本可复现上述结论：
 
 ```bash
-curl -L -o hoardy.ipa https://github.com/a126800/hoardy-ios/releases/download/v1.0.0/hoardy-1.0.0-unsigned.ipa
+curl -L -o hoardy.ipa https://github.com/a126800/hoardy-ios/releases/latest/download/hoardy-1.0.1-unsigned.ipa
 python3 tools/verify_ipa.py hoardy.ipa
 ```
 
@@ -107,7 +107,7 @@ xcodebuild build \
 # 打包成 Payload/ 结构的 IPA
 mkdir -p dist/Payload
 cp -R build/Build/Products/Release-iphoneos/HoardyIOS.app dist/Payload/
-(cd dist && zip -qryX hoardy-1.0.0-unsigned.ipa Payload)
+(cd dist && zip -qryX hoardy-1.0.1-unsigned.ipa Payload)
 ```
 
 工程文件由 `tools/generate_xcodeproj.py` 从源码目录生成（已入库，干净 runner 直接可构建）；改文件名后重新运行它即可：

@@ -18,7 +18,9 @@ env:
   SCHEME: HoardyIOS
   PROJECT: HoardyIOS.xcodeproj
   APP_NAME: HoardyIOS
-  IPA_NAME: hoardy-1.0.0-unsigned.ipa
+  APP_VERSION: "1.0.1"
+  BUILD_NUMBER: "2"
+  IPA_NAME: hoardy-1.0.1-unsigned.ipa
 
 jobs:
   build:
@@ -107,6 +109,8 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             2>&1 | tee build.log
 
       - name: Package Payload/ IPA
@@ -126,8 +130,8 @@ jobs:
         run: |
           set -eux
           python3 - <<'PY'
-          import plistlib, subprocess, sys, zipfile
-          ipa = "dist/hoardy-1.0.0-unsigned.ipa"
+          import os, plistlib, subprocess, sys, zipfile
+          ipa = "dist/" + os.environ["IPA_NAME"]
           with zipfile.ZipFile(ipa) as zf:
               names = zf.namelist()
               assert names, "empty ipa"
@@ -145,8 +149,8 @@ jobs:
               print("CFBundleSupportedPlatforms:", info.get("CFBundleSupportedPlatforms"))
               print("MinimumOSVersion:", info.get("MinimumOSVersion"))
               assert info.get("CFBundleIdentifier") == "io.github.a126800.hoardy"
-              assert info.get("CFBundleShortVersionString") == "1.0.0"
-              assert info.get("CFBundleVersion") == "1"
+              assert info.get("CFBundleShortVersionString") == os.environ["APP_VERSION"]
+              assert info.get("CFBundleVersion") == os.environ["BUILD_NUMBER"]
               assert info.get("CFBundleSupportedPlatforms") == ["iPhoneOS"]
               assert "embedded.mobileprovision" not in " ".join(names)
               assert "_CodeSignature" not in " ".join(names)
@@ -158,14 +162,14 @@ jobs:
           lipo -info verify-extract/Payload/HoardyIOS.app/HoardyIOS
           vtool -show-build verify-extract/Payload/HoardyIOS.app/HoardyIOS
           otool -l verify-extract/Payload/HoardyIOS.app/HoardyIOS | grep -A4 LC_BUILD_VERSION || true
-          shasum -a 256 dist/hoardy-1.0.0-unsigned.ipa | tee ipa.sha256
-          stat -f "%z bytes" dist/hoardy-1.0.0-unsigned.ipa
+          shasum -a 256 "dist/$IPA_NAME" | tee ipa.sha256
+          stat -f "%z bytes" "dist/$IPA_NAME"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hoardy-1.0.0-unsigned-ipa
-          path: dist/hoardy-1.0.0-unsigned.ipa
+          name: hoardy-${{ env.APP_VERSION }}-unsigned-ipa
+          path: dist/hoardy-${{ env.APP_VERSION }}-unsigned.ipa
           if-no-files-found: error
 
       - name: Upload test results
@@ -196,7 +200,7 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: hoardy-1.0.0-unsigned-ipa
+          name: hoardy-${{ env.APP_VERSION }}-unsigned-ipa
           path: dist
 
       - name: Download screenshots
@@ -216,7 +220,7 @@ jobs:
           body: |
             未签名 IPA，供 TrollStore / 自签使用。CI 用 `CODE_SIGNING_ALLOWED=NO` 构建，不含描述文件与 `_CodeSignature`。
 
-            安装：把 `hoardy-1.0.0-unsigned.ipa` 传到设备，用 TrollStore 打开 → Install。
+            安装：把 `hoardy-${{ env.APP_VERSION }}-unsigned.ipa` 传到设备，用 TrollStore 打开 → Install。
           files: |
             dist/*.ipa
 

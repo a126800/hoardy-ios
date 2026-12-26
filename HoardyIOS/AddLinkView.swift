@@ -9,6 +9,8 @@ struct AddLinkView: View {
 
     /// 由呈现方关闭 sheet；同时调用 dismiss 兜底，避免任一路径失效。
     var onFinish: () -> Void = {}
+    /// 由「从剪贴板收藏」预填进来的链接。
+    var initialURL: String = ""
 
     @State private var urlText = ""
     @State private var tagsText = ""
@@ -28,7 +30,9 @@ struct AddLinkView: View {
                         .accessibilityIdentifier("urlField")
                     Button {
                         if let text = UIPasteboard.general.string {
-                            urlText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                            // 分享文案常是「标题 + 链接」，只贴整串会解析失败。
+                            urlText = URLTools.extractURL(from: text)?.absoluteString
+                                ?? text.trimmingCharacters(in: .whitespacesAndNewlines)
                         }
                     } label: {
                         Label(L("add.paste"), systemImage: "doc.on.clipboard")
@@ -93,6 +97,9 @@ struct AddLinkView: View {
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
+        .onAppear {
+            if urlText.isEmpty, !initialURL.isEmpty { urlText = initialURL }
+        }
     }
 
     private func close() {

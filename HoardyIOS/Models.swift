@@ -371,6 +371,24 @@ enum URLTools {
         return nil
     }
 
+    /// 从任意文本里取出第一个链接。
+    /// 分享出来的内容常常是「标题 + 链接」或「看这个 https://… 复制打开」，
+    /// 只按整串当 URL 解析会直接失败，所以这里退化成正则扫描。
+    static func extractURL(from raw: String) -> URL? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let direct = normalize(trimmed) { return direct }
+        if let range = trimmed.range(of: "https?://[^\\s<>\"'）】）\\]，,。；;！!]+", options: .regularExpression),
+           let url = normalize(String(trimmed[range])) {
+            return url
+        }
+        if let range = trimmed.range(of: "(?<![@\\w.])(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,}(?:/[^\\s<>\"'）】\\]，,。；;！!]*)?", options: .regularExpression),
+           let url = normalize(String(trimmed[range])) {
+            return url
+        }
+        return nil
+    }
+
     static func canonicalize(_ raw: String) -> String {
         guard let url = normalize(raw), var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
