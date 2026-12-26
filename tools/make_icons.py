@@ -90,12 +90,17 @@ def make_icon(size, rounded=False):
     return img.convert("RGBA")
 
 
+def save_icon(img, path):
+    # App Store 图标不允许带 alpha 通道，统一输出 RGB
+    img.convert("RGB").save(path, "PNG")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     images = []
 
     marketing = make_icon(MARKETING)
-    marketing.save(os.path.join(OUT, "AppIcon-1024.png"))
+    save_icon(marketing, os.path.join(OUT, "AppIcon-1024.png"))
     images.append({
         "filename": "AppIcon-1024.png",
         "idiom": "ios-marketing",
@@ -107,7 +112,7 @@ def main():
         px = pt * scale
         name = f"AppIcon-{px}.png"
         icon = make_icon(px)
-        icon.save(os.path.join(OUT, name))
+        save_icon(icon, os.path.join(OUT, name))
         images.append({
             "filename": name,
             "idiom": "iphone",

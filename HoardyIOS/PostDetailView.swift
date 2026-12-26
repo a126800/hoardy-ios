@@ -57,7 +57,8 @@ struct PostDetailView: View {
             }
             Section {
                 actionRow(for: post)
-            }            Section(header: Text(L("post.notes"))) {
+            }
+            Section(header: Text(L("post.notes"))) {
                 TextEditor(text: $notes)
                     .frame(minHeight: 110)
                     .accessibilityIdentifier("notesEditor")

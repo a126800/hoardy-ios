@@ -76,6 +76,9 @@ for path in files:
         if re.search(r"\)\s{2,}(let|var|XCTAssert)", text):
             print("%s:%d looks like joined statements: %s" % (path, idx, text.strip()))
             problems += 1
+        if re.search(r"\}\s{2,}[A-Za-z]", text) or re.search(r"\)\s{2,}[A-Z][A-Za-z]*\(", text):
+            print("%s:%d looks like joined lines: %s" % (path, idx, text.strip()))
+            problems += 1
 
 print("files checked:", len(files), "problems:", problems)
 sys.exit(1 if problems else 0)
