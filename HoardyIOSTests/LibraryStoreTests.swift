@@ -99,7 +99,8 @@ final class LibraryStoreTests: XCTestCase {
         let older = store.add(makePost("https://example.com/1", title: "Alpha", author: "kim"))!
         var newer = makePost("https://example.com/2", title: "Beta 摄影", author: "lee")
         newer.isStarred = true
-        let newerStored = store.add(newer)!        store.mutatePost(id: older.id) { $0.createdAt = Date(timeIntervalSince1970: 1000) }
+        let newerStored = store.add(newer)!
+        store.mutatePost(id: older.id) { $0.createdAt = Date(timeIntervalSince1970: 1000) }
         store.mutatePost(id: newerStored.id) { $0.createdAt = Date(timeIntervalSince1970: 2000) }
 
         var query = LibraryQuery()
@@ -119,6 +120,12 @@ final class LibraryStoreTests: XCTestCase {
         query = LibraryQuery()
         query.creator = "kim"
         XCTAssertEqual(store.filtered(query).first?.title, "Alpha")
+
+        store.addTag("摄影", to: newerStored.id)
+        query = LibraryQuery()
+        query.tag = "摄影"
+        XCTAssertEqual(store.filtered(query).count, 1)
+        XCTAssertEqual(store.filtered(query).first?.title, "Beta 摄影")
 
         query = LibraryQuery()
         query.filter = .all
@@ -173,8 +180,36 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
 
-    func testWipeAllClearsEverything() throws {
+    func testNotesPersistAcrossReload() throws {
         let (store, dir) = makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let post = store.add(makePost("https://example.com/notes"))!
+        store.mutatePost(id: post.id) { $0.notes = "这条要留着做选题" }
+
+        let settings = SettingsStore.ephemeral(name: "hoardy.tests.store.notes." + UUID().uuidString)
+        let reloaded = LibraryStore(settings: settings, baseDirectory: dir)
+        XCTAssertEqual(reloaded.post(withID: post.id)?.notes, "这条要留着做选题")
+    }
+
+    func testCoverImageStorage() throws {
+        let (store, dir) = makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let payload = Data([0xFF, 0xD8, 0xFF, 0x01, 0x02])
+        let name = store.storeCoverImage(data: payload, fileExtension: "jpg")
+        XCTAssertNotNil(name)
+
+        let url = store.coverImageURL(named: name!)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(try Data(contentsOf: url), payload)
+
+        let post = store.add(makePost("https://example.com/cover"))!
+        store.mutatePost(id: post.id) { $0.localImageName = name }
+        XCTAssertEqual(store.post(withID: post.id)?.localImageName, name)
+    }
+
+    func testWipeAllClearsEverything() throws {        let (store, dir) = makeStore()
         defer { try? FileManager.default.removeItem(at: dir) }
 
         store.add(makePost("https://example.com/a"))

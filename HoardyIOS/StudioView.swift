@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct StudioView: View {
     @EnvironmentObject var model: AppModel

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FilterChip: View {
     let text: String
@@ -259,12 +260,21 @@ struct LibraryView: View {
         .listStyle(.plain)
     }
 
+    @ViewBuilder
     private var emptyView: some View {
-        EmptyStateView(systemImage: "square.stack.3d.up",
-                       title: hasActiveFilters ? L("library.search.empty") : L("library.empty.title"),
-                       message: hasActiveFilters ? L("library.empty.body") : L("library.empty.body"),
-                       actionTitle: hasActiveFilters ? nil : L("library.empty.action"),
-                       action: hasActiveFilters ? nil : { showAdd = true })
+        if hasActiveFilters {
+            EmptyStateView(systemImage: "magnifyingglass",
+                           title: L("library.search.empty"),
+                           message: L("library.empty.body"),
+                           actionTitle: nil,
+                           action: nil)
+        } else {
+            EmptyStateView(systemImage: "square.stack.3d.up",
+                           title: L("library.empty.title"),
+                           message: L("library.empty.body"),
+                           actionTitle: L("library.empty.action"),
+                           action: { showAdd = true })
+        }
     }
 
     private var privateLockedView: some View {

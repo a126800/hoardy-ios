@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct BoardsView: View {
     @EnvironmentObject var model: AppModel
