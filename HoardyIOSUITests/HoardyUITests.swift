@@ -42,11 +42,6 @@ final class HoardyUITests: XCTestCase {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     }
 
-    /// 列表行数按标题元素统计，避免依赖 cell 的内部结构。
-    private func rowCount(_ app: XCUIApplication) -> Int {
-        app.staticTexts.matching(identifier: "postTitle").count
-    }
-
     // MARK: 主流程
 
     func testLibraryAddAndDetailFlow() {
@@ -56,9 +51,6 @@ final class HoardyUITests: XCTestCase {
         let seeded = app.staticTexts["街头摄影的三种构图"]
         XCTAssertTrue(seeded.waitForExistence(timeout: 60), "seeded save is not visible on first launch")
 
-        let rowsBefore = rowCount(app)
-        XCTAssertGreaterThan(rowsBefore, 0, "list has no rows")
-
         // 收藏一条新链接（元信息走 stub，不访问网络）
         app.buttons["addButton"].tap()
         let urlField = app.textFields["urlField"]
@@ -67,7 +59,8 @@ final class HoardyUITests: XCTestCase {
         app.buttons["saveLinkButton"].tap()
 
         XCTAssertTrue(waitUntil(25) { !urlField.exists }, "add-link sheet did not dismiss after save")
-        XCTAssertTrue(waitUntil(25) { rowCount(app) == rowsBefore + 1 }, "new save did not appear in the list")
+        let newRow = app.staticTexts["Stub page for example.com/new-post"]
+        XCTAssertTrue(newRow.waitForExistence(timeout: 30), "new save did not appear in the list")
 
         // 详情页：复制动作在详情页才存在
         seeded.tap()
